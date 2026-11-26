@@ -257,7 +257,7 @@ function refreshQrToken() {
             const qrContainer = document.getElementById('qrcode');
             qrContainer.innerHTML = '';
             qrInstance = new QRCode(qrContainer, {
-                text: data.token,
+                text: new URL('../student/scan_qr.php', window.location.href).href + '?token=' + data.token,
                 width: 180,
                 height: 180
             });

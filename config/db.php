@@ -1,9 +1,10 @@
 <?php
-// ملف الاتصال بقاعدة البيانات باستخدام PDO الآمن
+date_default_timezone_set('Africa/Khartoum');
+
 $host = 'localhost';
 $dbname = 'smart_platform_db';
 $username = 'root';
-$password = ''; // كلمة المرور الافتراضية في XAMPP تكون فارغة
+$password = '';
 
 try {
     $pdo = new PDO(
@@ -16,6 +17,7 @@ try {
             PDO::ATTR_EMULATE_PREPARES => false
         ]
     );
+    $pdo->exec("SET time_zone = '+02:00'");
 } catch (PDOException $e) {
     die("فشل الاتصال بقاعدة البيانات: " . $e->getMessage());
 }
