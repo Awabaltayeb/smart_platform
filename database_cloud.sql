@@ -143,3 +143,65 @@ CREATE TABLE IF NOT EXISTS attendance_sessions (
     FOREIGN KEY (course_id) REFERENCES courses(course_id) ON DELETE CASCADE,
     FOREIGN KEY (instructor_id) REFERENCES instructors(instructor_id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 14. جدول الاختبارات
+CREATE TABLE IF NOT EXISTS quizzes (
+    quiz_id INT AUTO_INCREMENT PRIMARY KEY,
+    course_id INT NOT NULL,
+    instructor_id INT NOT NULL,
+    title VARCHAR(150) NOT NULL,
+    description TEXT,
+    due_date DATETIME NULL,
+    total_score INT NOT NULL DEFAULT 0,
+    is_published TINYINT(1) DEFAULT 1,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (course_id) REFERENCES courses(course_id) ON DELETE CASCADE,
+    FOREIGN KEY (instructor_id) REFERENCES instructors(instructor_id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 15. جدول أسئلة الاختبار
+CREATE TABLE IF NOT EXISTS quiz_questions (
+    question_id INT AUTO_INCREMENT PRIMARY KEY,
+    quiz_id INT NOT NULL,
+    question_type ENUM('mcq', 'essay') NOT NULL DEFAULT 'essay',
+    question_text TEXT NOT NULL,
+    option_a VARCHAR(255) NULL,
+    option_b VARCHAR(255) NULL,
+    option_c VARCHAR(255) NULL,
+    option_d VARCHAR(255) NULL,
+    correct_option CHAR(1) NULL,
+    model_answer TEXT NULL,
+    points INT NOT NULL DEFAULT 5,
+    FOREIGN KEY (quiz_id) REFERENCES quizzes(quiz_id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 16. جدول محاولات ونتائج الطلاب
+CREATE TABLE IF NOT EXISTS quiz_attempts (
+    attempt_id INT AUTO_INCREMENT PRIMARY KEY,
+    quiz_id INT NOT NULL,
+    student_id INT NOT NULL,
+    total_score DECIMAL(6,2) NOT NULL DEFAULT 0,
+    max_score INT NOT NULL DEFAULT 0,
+    ai_summary TEXT NULL,
+    graded_by ENUM('ai', 'fallback', 'mixed') DEFAULT 'ai',
+    submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY unique_attempt (quiz_id, student_id),
+    FOREIGN KEY (quiz_id) REFERENCES quizzes(quiz_id) ON DELETE CASCADE,
+    FOREIGN KEY (student_id) REFERENCES students(student_id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 17. جدول إجابات وتفاصيل التصحيح
+CREATE TABLE IF NOT EXISTS quiz_answers (
+    answer_id INT AUTO_INCREMENT PRIMARY KEY,
+    attempt_id INT NOT NULL,
+    question_id INT NOT NULL,
+    student_answer TEXT,
+    awarded_score DECIMAL(6,2) NOT NULL DEFAULT 0,
+    ai_feedback TEXT NULL,
+    FOREIGN KEY (attempt_id) REFERENCES quiz_attempts(attempt_id) ON DELETE CASCADE,
+    FOREIGN KEY (question_id) REFERENCES quiz_questions(question_id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO settings (setting_key, setting_value) VALUES
+('ai_provider', 'gemini'),
+('ai_api_key', '');

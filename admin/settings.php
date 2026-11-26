@@ -9,16 +9,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $semester = trim($_POST['current_semester'] ?? 'خريف 2025-2026');
     $maxAbsence = (int)($_POST['max_absence_percent'] ?? 25);
     $extensions = strtolower(trim($_POST['allowed_extensions'] ?? 'pdf,docx,zip,pptx'));
+    $aiProvider = ($_POST['ai_provider'] ?? 'gemini') === 'groq' ? 'groq' : 'gemini';
+    $aiApiKey = trim($_POST['ai_api_key'] ?? '');
 
     $stmt = $pdo->prepare("INSERT INTO settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)");
     $stmt->execute(['current_semester', $semester]);
     $stmt->execute(['max_absence_percent', (string)$maxAbsence]);
     $stmt->execute(['allowed_extensions', $extensions]);
+    $stmt->execute(['ai_provider', $aiProvider]);
+    $stmt->execute(['ai_api_key', $aiApiKey]);
 
     $lStmt = $pdo->prepare("INSERT INTO system_logs (user_id, action, details) VALUES (?, ?, ?)");
-    $lStmt->execute([$_SESSION['user_id'], 'تحديث الإعدادات', "الفصل: $semester | الغياب: $maxAbsence% | الصيغ: $extensions"]);
+    $lStmt->execute([$_SESSION['user_id'], 'تحديث الإعدادات', "الفصل: $semester | الغياب: $maxAbsence% | مزود AI: $aiProvider"]);
 
-    $success = 'تم حفظ الإعدادات العامة بنجاح.';
+    $success = 'تم حفظ الإعدادات العامة وإعدادات الذكاء الاصطناعي بنجاح.';
 }
 
 $settingsRows = $pdo->query("SELECT setting_key, setting_value FROM settings")->fetchAll(PDO::FETCH_KEY_PAIR);
@@ -70,6 +74,19 @@ $logs = $pdo->query("SELECT l.*, u.full_name FROM system_logs l LEFT JOIN users 
                     <div class="mb-3">
                         <label class="form-label">صيغ الملفات المسموحة للرفع (مفصولة بفاصلة)</label>
                         <input type="text" name="allowed_extensions" class="form-control" value="<?= htmlspecialchars($settingsRows['allowed_extensions'] ?? 'pdf,docx,zip,pptx', ENT_QUOTES, 'UTF-8') ?>" required>
+                    </div>
+                    <hr>
+                    <h6 class="fw-bold mb-2 text-primary">🤖 إعدادات الذكاء الاصطناعي (لتصحيح الاختبارات)</h6>
+                    <div class="mb-2">
+                        <label class="form-label small">مزود الذكاء الاصطناعي</label>
+                        <select name="ai_provider" class="form-select">
+                            <option value="gemini" <?= ($settingsRows['ai_provider'] ?? 'gemini') === 'gemini' ? 'selected' : '' ?>>Google Gemini (مجاني)</option>
+                            <option value="groq" <?= ($settingsRows['ai_provider'] ?? '') === 'groq' ? 'selected' : '' ?>>Groq Llama 3.3 (مجاني وسريع)</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">مفتاح API (اتركه فارغاً لاستخدام المحرك الذكي الداخلي تلقائياً)</label>
+                        <input type="password" name="ai_api_key" class="form-control" value="<?= htmlspecialchars($settingsRows['ai_api_key'] ?? '', ENT_QUOTES, 'UTF-8') ?>" placeholder="اختياري: الصق مفتاح API هنا">
                     </div>
                     <button type="submit" class="btn btn-platform w-100">حفظ الإعدادات</button>
                 </form>

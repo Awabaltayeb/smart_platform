@@ -37,6 +37,18 @@ $assStmt = $pdo->prepare("
 $assStmt->execute([$studentId, $courseId]);
 $assignments = $assStmt->fetchAll();
 
+$quizzesStmt = $pdo->prepare("
+    SELECT q.*, (q.due_date IS NOT NULL AND NOW() > q.due_date) AS is_expired,
+           (SELECT COUNT(*) FROM quiz_questions qq WHERE qq.quiz_id = q.quiz_id) AS questions_count,
+           qa.attempt_id, qa.total_score AS earned_score, qa.max_score AS attempt_max
+    FROM quizzes q
+    LEFT JOIN quiz_attempts qa ON qa.quiz_id = q.quiz_id AND qa.student_id = ?
+    WHERE q.course_id = ? AND q.is_published = 1
+    ORDER BY q.quiz_id DESC
+");
+$quizzesStmt->execute([$studentId, $courseId]);
+$quizzes = $quizzesStmt->fetchAll();
+
 $attStmt = $pdo->prepare("SELECT date, status, method FROM attendance WHERE course_id = ? AND student_id = ? ORDER BY date DESC");
 $attStmt->execute([$courseId, $studentId]);
 $attendanceRecords = $attStmt->fetchAll();
@@ -102,6 +114,47 @@ $courseAttendanceRate = $totalAtt > 0 ? round(($presentCount / $totalAtt) * 100)
                     </li>
                 <?php endforeach; ?>
             </ul>
+        <?php endif; ?>
+    </div>
+
+    <div class="card card-box p-3 mb-4">
+        <h5 class="fw-bold mb-3">🤖 الاختبارات الإلكترونية (تصحيح بالذكاء الاصطناعي)</h5>
+        <?php if (empty($quizzes)): ?>
+            <p class="text-muted mb-0">لا توجد اختبارات منشورة في هذا المقرر حالياً.</p>
+        <?php else: ?>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr><th>عنوان الاختبار</th><th>الأسئلة</th><th>النتيجة</th><th>الإجراء</th></tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($quizzes as $qz): ?>
+                            <tr>
+                                <td class="fw-semibold"><?= htmlspecialchars($qz['title'], ENT_QUOTES, 'UTF-8') ?></td>
+                                <td><?= (int)$qz['questions_count'] ?></td>
+                                <td>
+                                    <?php if ($qz['attempt_id']): ?>
+                                        <span class="badge bg-success"><?= (float)$qz['earned_score'] ?> / <?= (int)$qz['attempt_max'] ?></span>
+                                    <?php elseif ((int)$qz['is_expired'] === 1): ?>
+                                        <span class="badge bg-danger">منتهي</span>
+                                    <?php else: ?>
+                                        <span class="badge bg-primary">متاح الآن</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td>
+                                    <?php if ($qz['attempt_id']): ?>
+                                        <a href="take_quiz.php?id=<?= (int)$qz['quiz_id'] ?>" class="btn btn-outline-success btn-sm">عرض النتيجة والتصحيح</a>
+                                    <?php elseif ((int)$qz['is_expired'] === 1): ?>
+                                        <span class="text-muted small">مغلق</span>
+                                    <?php else: ?>
+                                        <a href="take_quiz.php?id=<?= (int)$qz['quiz_id'] ?>" class="btn btn-success btn-sm">بدء الاختبار</a>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
         <?php endif; ?>
     </div>
 

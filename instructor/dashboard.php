@@ -117,6 +117,7 @@ $courses = $coursesStmt->fetchAll();
         <button class="btn btn-platform" data-bs-toggle="modal" data-bs-target="#newCourseModal">+ إنشاء مقرر</button>
         <button class="btn btn-platform" data-bs-toggle="modal" data-bs-target="#newAssignmentModal" <?= empty($courses) ? 'disabled' : '' ?>>+ إنشاء واجب</button>
         <?php if (!empty($courses)): ?>
+            <a href="quizzes.php?course_id=<?= (int)$courses[0]['course_id'] ?>" class="btn btn-success">🤖 الاختبارات (AI)</a>
             <a href="attendance.php?course_id=<?= (int)$courses[0]['course_id'] ?>" class="btn btn-outline-primary">تسجيل حضور سريع</a>
         <?php endif; ?>
     </div>
@@ -135,8 +136,9 @@ $courses = $coursesStmt->fetchAll();
                         <p class="mb-1 small">عدد الطلاب: <strong><?= (int)$course['students_count'] ?></strong></p>
                         <p class="mb-1 small">واجبات غير مُقيّمة: <strong><?= (int)$course['ungraded_count'] ?></strong></p>
                         <p class="mb-3 small">نسبة الغياب: <strong><?= $absenceRate ?>%</strong></p>
-                        <div class="d-flex gap-2 mt-auto">
+                        <div class="d-flex flex-wrap gap-1 mt-auto">
                             <a href="course.php?id=<?= (int)$course['course_id'] ?>" class="btn btn-platform btn-sm flex-grow-1">إدارة المقرر</a>
+                            <a href="quizzes.php?course_id=<?= (int)$course['course_id'] ?>" class="btn btn-success btn-sm">الاختبارات</a>
                             <a href="attendance.php?course_id=<?= (int)$course['course_id'] ?>" class="btn btn-outline-primary btn-sm">الحضور</a>
                         </div>
                     </div>

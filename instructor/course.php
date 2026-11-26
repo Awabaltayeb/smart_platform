@@ -202,6 +202,7 @@ if ($lastAttDate) {
     <div class="container d-flex justify-content-between align-items-center">
         <h5 class="mb-0 fw-bold">إدارة مقرر: <?= htmlspecialchars($course['course_name'] . ' (' . $course['course_code'] . ')', ENT_QUOTES, 'UTF-8') ?></h5>
         <div class="d-flex gap-2">
+            <a href="quizzes.php?course_id=<?= $courseId ?>" class="btn btn-success btn-sm">الاختبارات (AI)</a>
             <a href="dashboard.php" class="btn btn-outline-light btn-sm">العودة للوحة الأستاذ</a>
             <a href="../auth/logout.php" class="btn btn-danger btn-sm">خروج</a>
         </div>
